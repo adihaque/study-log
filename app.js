@@ -139,6 +139,16 @@
     return fmtDate(new Date());
   }
 
+  // latest day that matters for "all time" views: the newest logged session,
+  // or today, whichever is later — never clipped by START_DATE or an
+  // out-of-sync system clock.
+  function lastTrackedDate() {
+    const sessions = loadAll();
+    const latest = sessions.length ? sessions.reduce((a, s) => (s.date > a ? s.date : a), START_DATE) : START_DATE;
+    const today = todayStr();
+    return today > latest ? today : latest;
+  }
+
   function addDays(dateStr, n) {
     const d = new Date(dateStr + "T00:00:00");
     d.setDate(d.getDate() + n);
@@ -323,7 +333,7 @@
     addSession, updateSession, deleteSession,
     getSessions, getSessionsByDate,
     subjectById, getDailyTotal, getDailyBySubject, getDailyCompletionPct, getDayStatus,
-    dateRange, fmtDate, todayStr, addDays, niceDate,
+    dateRange, fmtDate, todayStr, addDays, niceDate, lastTrackedDate,
     getRangeStats, computeStreaks,
     exportJSON, exportCSV, importJSONFile, importCSVFile,
   };

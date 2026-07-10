@@ -25,11 +25,8 @@
 
   // ---------------- Heatmap ----------------
   function buildHeatmap() {
-    const sessions = SL.getSessions();
-    const lastData = sessions.length ? sessions.reduce((a, s) => (s.date > a ? s.date : a), SL.START_DATE) : SL.START_DATE;
+    const rangeEnd = SL.lastTrackedDate();
     const today = SL.todayStr();
-    const rangeEnd = today > lastData ? today : lastData;
-
     const gridStart = startOfWeek(SL.START_DATE);
     const gridEnd = endOfWeek(rangeEnd);
     const allDays = SL.dateRange(gridStart, gridEnd);
@@ -97,7 +94,7 @@
     const today = SL.todayStr();
     if (scope === "week") return [startOfWeek(today), today];
     if (scope === "month") return [startOfMonth(today), today];
-    return [SL.START_DATE, today > SL.START_DATE ? today : SL.START_DATE];
+    return [SL.START_DATE, SL.lastTrackedDate()];
   }
 
   function renderStats() {
