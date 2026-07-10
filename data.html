@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logged Study Data</title>
+    <style>
+        :root {
+            --bg-color: #191919;
+            --container-bg: #202020;
+            --text-color: #e3e3e3;
+            --accent-color: #2eaadc;
+            --border-color: #303030;
+            --danger-color: #ff4d4d;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--container-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        .header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        h1 { font-size: 1.8rem; margin: 0; font-weight: 600; }
+        .actions { display: flex; gap: 10px; }
+
+        .btn {
+            padding: 8px 16px; border-radius: 6px; font-size: 0.9rem;
+            cursor: pointer; font-weight: 500; text-decoration: none;
+            border: 1px solid var(--border-color);
+        }
+        .btn-primary { background: var(--accent-color); color: #fff; border: none; }
+        .btn-danger { background: transparent; color: var(--danger-color); border-color: rgba(255,77,77,0.3); }
+        .btn-danger:hover { background: rgba(255,77,77,0.1); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: left; }
+        th, td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); font-size: 0.95rem; vertical-align: top; }
+        th { background-color: rgba(255,255,255,0.02); color: #888; font-weight: 600; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.5px; }
+
+        .date-badge { font-weight: 600; color: var(--accent-color); white-space: nowrap; }
+        .time-badge { background: #2a2a2a; padding: 2px 8px; border-radius: 4px; font-weight: bold; font-family: monospace; color: #00ffaa; }
+        .desc-text { font-size: 0.9rem; color: #b0b0b0; white-space: pre-wrap; }
+        .empty-state { text-align: center; padding: 40px; color: #666; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-flex">
+        <h1>📊 Logged Progress Data</h1>
+        <div class="actions">
+            <a href="tracker.html" class="btn btn-primary">← Back to Tracker</a>
+            <button onclick="clearData()" class="btn btn-danger">Clear All Data</button>
+        </div>
+    </div>
+
+    <table id="dataTable">
+        <thead>
+            <tr>
+                <th style="width: 12%">Date</th>
+                <th style="width: 20%">Subject Slot</th>
+                <th style="width: 13%">Time Spent</th>
+                <th style="width: 25%">Starting Intention</th>
+                <th style="width: 25%">Ending Progress</th>
+                <th style="width: 5%"></th>
+            </tr>
+        </thead>
+        <tbody id="logTableBody">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    function loadData() {
+        const tbody = document.getElementById('logTableBody');
+        const logs = JSON.parse(localStorage.getItem('studyLogs')) || [];
+
+        // Sort logs chronologically by date
+        logs.sort((a, b) => new Date(a.date) - new Date(b.date));
+        tbody.innerHTML = '';
+
+        if (logs.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No data recorded yet. Start tracking from the dashboard!</td></tr>`;
+            return;
+        }
+
+        logs.forEach(log => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="date-badge">${formatDate(log.date)}</td>
+                <td><strong>${log.subject}</strong></td>
+                <td><span class="time-badge">${log.duration || '0m'}</span></td>
+                <td class="desc-text">${log.startDesc || '—'}</td>
+                <td class="desc-text">${log.endDesc || '—'}</td>
+                <td><button onclick="deleteRow(${log.id})" style="background:none; border:none; color:#ff4d4d; cursor:pointer; font-size:1.1rem;">&times;</button></td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function formatDate(dateString) {
+        const options = { month: 'short', day: 'numeric', year: 'numeric' };
+        return new Date(dateString).toLocaleDateString('en-US', options);
+    }
+
+    function deleteRow(id) {
+        if(confirm('Delete this slot entry?')) {
+            let logs = JSON.parse(localStorage.getItem('studyLogs')) || [];
+            logs = logs.filter(log => log.id !== id);
+            localStorage.setItem('studyLogs', JSON.stringify(logs));
+            loadData();
+        }
+    }
+
+    function clearData() {
+        if (confirm('Are you absolutely sure you want to clear ALL historical tracking data?')) {
+            localStorage.removeItem('studyLogs');
+            loadData();
+        }
+    }
+
+    window.onload = loadData;
+</script>
+
+</body>
+</html>

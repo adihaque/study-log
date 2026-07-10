@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Routine Tracker with Timer</title>
+    <style>
+        :root {
+            --bg-color: #191919;
+            --container-bg: #202020;
+            --text-color: #e3e3e3;
+            --accent-color: #2eaadc;
+            --border-color: #303030;
+            --input-bg: #2a2a2a;
+            --timer-bg: #151515;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--container-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        /* Timer Styles */
+        .timer-box {
+            background: var(--timer-bg);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        #timerDisplay {
+            font-family: Courier, monospace;
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .timer-btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .t-btn {
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            background: #2a2a2a;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .t-btn:hover { background: #353535; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: #b0b0b0; }
+        input, select, textarea {
+            width: 100%; padding: 10px; background: var(--input-bg);
+            border: 1px solid var(--border-color); border-radius: 6px;
+            color: var(--text-color); font-size: 1rem; box-sizing: border-box;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-color); }
+        textarea { resize: vertical; height: 75px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .submit-btn {
+            width: 100%; padding: 12px; background: var(--accent-color);
+            border: none; border-radius: 6px; color: #fff; font-size: 1rem;
+            font-weight: 600; cursor: pointer; transition: background 0.2s;
+            margin-top: 10px;
+        }
+        .submit-btn:hover { background: #258cb5; }
+        .nav-link { display: block; text-align: center; margin-top: 20px; color: #888; text-decoration: none; font-size: 0.9rem; }
+        .nav-link:hover { color: var(--accent-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🕒 10-Hour Daily Routine Tracker</h1>
+    <p class="subtitle">Track your focus sessions with the built-in stopwatch.</p>
+
+    <div class="timer-box">
+        <div id="timerDisplay">00:00:00</div>
+        <div class="timer-btn-group">
+            <button class="t-btn" id="startPauseBtn" onclick="toggleTimer()">Start</button>
+            <button class="t-btn" onclick="resetTimer()">Reset</button>
+        </div>
+    </div>
+
+    <form id="trackerForm">
+        <div class="grid">
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="subject">Subject Slot Target</label>
+                <select id="subject" required>
+                    <option value="Math / Chemistry (Target: 3.0 H)">Math / Chemistry — 3.0 Hrs</option>
+                    <option value="Physics (Target: 1.5 H)">Physics — 1.5 Hrs</option>
+                    <option value="Botany / Zoology (Target: 0.5 H)">Botany / Zoology — 0.5 Hrs</option>
+                    <option value="1st Paper Revision (Target: 2.0 H)">1st Paper Revision — 2.0 Hrs</option>
+                    <option value="Bangla / English / ICT (Target: 1.0 H)">Bangla / English / ICT — 1.0 Hr</option>
+                    <option value="CTF / Web Development (Target: 2.0 H)">CTF / Web Development — 2.0 Hrs</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="startDesc">Starting Goal (What are you planning to cover?)</label>
+            <textarea id="startDesc" placeholder="e.g., Setting up a laboratory profile environment / Starting chapter 4..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="endDesc">Ending Progress (What did you actually achieve?)</label>
+            <textarea id="endDesc" placeholder="e.g., Tracked 2 CTF flag concepts / Wrapped up formulas..."></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn">Log Current Session & Time</button>
+    </form>
+
+    <a href="data.html" class="nav-link">View Logged History Data →</a>
+</div>
+
+<script>
+    // Timer Variables
+    let timerInterval = null;
+    let totalSeconds = 0;
+    let isRunning = false;
+
+    function toggleTimer() {
+        const btn = document.getElementById('startPauseBtn');
+        if (!isRunning) {
+            isRunning = true;
+            btn.textContent = 'Pause';
+            btn.style.borderColor = '#ff4d4d';
+            timerInterval = setInterval(() => {
+                totalSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+        } else {
+            isRunning = false;
+            btn.textContent = 'Start';
+            btn.style.borderColor = 'var(--border-color)';
+            clearInterval(timerInterval);
+        }
+    }
+
+    function resetTimer() {
+        isRunning = false;
+        clearInterval(timerInterval);
+        totalSeconds = 0;
+        document.getElementById('startPauseBtn').textContent = 'Start';
+        document.getElementById('startPauseBtn').style.borderColor = 'var(--border-color)';
+        updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+        const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+        const secs = String(totalSeconds % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${hrs}:${mins}:${secs}`;
+    }
+
+    function getFormattedTime() {
+        const hrs = Math.floor(totalSeconds / 3600);
+        const mins = Math.floor((totalSeconds % 3600) / 60);
+        if (hrs > 0) {
+            return `${hrs}h ${mins}m`;
+        }
+        return `${mins}m`;
+    }
+
+    // Set Default Target Date
+    document.getElementById('date').value = "2026-07-11"; 
+
+    document.getElementById('trackerForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const logEntry = {
+            id: Date.now(),
+            date: document.getElementById('date').value,
+            subject: document.getElementById('subject').value,
+            duration: getFormattedTime(),
+            seconds: totalSeconds,
+            startDesc: document.getElementById('startDesc').value,
+            endDesc: document.getElementById('endDesc').value
+        };
+
+        const existingLogs = JSON.parse(localStorage.getItem('studyLogs')) || [];
+        existingLogs.push(logEntry);
+        localStorage.setItem('studyLogs', JSON.stringify(existingLogs));
+
+        alert(`Session logged successfully! Duration captured: ${getFormattedTime()}`);
+        
+        // Clean form and reset stopwatch
+        document.getElementById('startDesc').value = '';
+        document.getElementById('endDesc').value = '';
+        resetTimer();
+    });
+</script>
+
+</body>
+</html>
