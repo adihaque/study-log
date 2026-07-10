@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Study Log — Data &amp; Analytics</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💡</text></svg>">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app-shell">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="lamp">💡</div>
+      <div>
+        <h1>Study Log</h1>
+        <div class="tag">10-HOUR DAILY ROUTINE</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <a href="index.html">Dashboard</a>
+      <a href="data.html" class="active">Data &amp; Analytics</a>
+    </nav>
+
+    <div class="streak-pill" title="Consecutive days ≥80% complete">
+      <span class="flame">🔥</span> <b id="streakCurrent">0</b> day streak
+      <span style="color:var(--text-faint);margin-left:6px">· best <b id="streakLongest" style="color:var(--text-muted)">0</b></span>
+    </div>
+  </div>
+
+  <!-- Scope + search + export -->
+  <div class="toolbar">
+    <div class="chip-row">
+      <button class="chip" data-scope="week">This week</button>
+      <button class="chip" data-scope="month">This month</button>
+      <button class="chip active" data-scope="all">All time</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm" id="exportJSON">⭳ Export JSON</button>
+      <button class="btn btn-sm" id="exportCSV">⭳ Export CSV</button>
+      <select id="importMode" class="btn btn-sm" style="width:auto;padding:6px 8px">
+        <option value="merge">Import: merge</option>
+        <option value="replace">Import: replace all</option>
+      </select>
+      <button class="btn btn-sm file-btn">⭱ Import file<input type="file" id="importFile" accept=".json,.csv" /></button>
+    </div>
+  </div>
+
+  <!-- Stat boxes -->
+  <div class="grid-4">
+    <div class="stat-box"><div class="val" id="statTotal">0.0h</div><div class="lbl">Total hours</div></div>
+    <div class="stat-box"><div class="val" id="statAvg">0.0h</div><div class="lbl">Avg / day</div></div>
+    <div class="stat-box"><div class="val" id="statRate">0%</div><div class="lbl">Completion rate</div></div>
+    <div class="stat-box"><div class="val" id="statSessions">0</div><div class="lbl">Sessions logged</div><div class="delta" id="statDaysNote" style="color:var(--text-faint)"></div></div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Consistency heatmap</h2>
+      <span class="sub">click a day to filter sessions below</span>
+    </div>
+    <div class="heatmap-scroll">
+      <div id="heatmapMonths" style="display:flex;gap:3px;margin-bottom:4px"></div>
+      <div class="heatmap" id="heatmap"></div>
+    </div>
+    <div class="legend">
+      <span>Less</span>
+      <span class="cell" style="background:var(--bg-elevated)"></span>
+      <span class="cell" style="background:var(--red)"></span>
+      <span class="cell" style="background:var(--yellow)"></span>
+      <span class="cell" style="background:var(--green)"></span>
+      <span>More</span>
+      <span style="margin-left:14px">🔴 &lt;40% &nbsp; 🟡 40–79% &nbsp; 🟢 ≥80%</span>
+    </div>
+  </div>
+
+  <!-- Trend -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Daily hours trend</h2>
+      <span class="sub" id="trendRangeLabel"></span>
+    </div>
+    <div id="trendChart"></div>
+  </div>
+
+  <!-- Subject breakdown -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><h2>Hours per subject</h2></div>
+      <div id="subjectBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Target completion %</h2></div>
+      <div id="subjectCompletion"></div>
+    </div>
+  </div>
+
+  <!-- Sessions table -->
+  <div class="card" id="sessionsCard">
+    <div class="card-head">
+      <h2>All sessions</h2>
+      <span class="sub" id="tableCount">0 sessions</span>
+    </div>
+    <div class="search-wrap" style="margin-bottom:14px">
+      <span class="ic">🔍</span>
+      <input type="search" id="searchInput" placeholder="Search by date (YYYY-MM-DD), subject, or topic…" />
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Date</th><th>Subject</th><th>Hours</th><th>Start note</th><th>End note</th><th></th></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer class="foot">Data is stored locally in this browser · <a href="index.html">← back to dashboard</a></footer>
+</div>
+
+<!-- Edit modal -->
+<div class="modal-overlay hidden" id="editOverlay">
+  <div class="modal">
+    <h3>Edit session</h3>
+    <form id="editForm">
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Date</label>
+          <input type="date" id="e-date" required />
+        </div>
+        <div class="field">
+          <label class="field-label">Hours spent</label>
+          <input type="number" id="e-hours" step="0.25" min="0.25" max="12" required />
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">Subject</label>
+        <select id="e-subject"></select>
+      </div>
+      <div class="field">
+        <label class="field-label">Start note</label>
+        <textarea id="e-start"></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label">End note</label>
+        <textarea id="e-end"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="editCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="tooltip" id="heatTooltip" style="display:none"></div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+<script src="analytics.js"></script>
+</body>
+</html>

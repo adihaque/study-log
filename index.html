@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Study Log — Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💡</text></svg>">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app-shell">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="lamp">💡</div>
+      <div>
+        <h1>Study Log</h1>
+        <div class="tag">10-HOUR DAILY ROUTINE</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <a href="index.html" class="active">Dashboard</a>
+      <a href="data.html">Data &amp; Analytics</a>
+    </nav>
+
+    <div class="streak-pill" title="Consecutive days ≥80% complete">
+      <span class="flame">🔥</span> <b id="streakVal">0</b> day streak
+      <span style="color:var(--text-faint);margin-left:6px">· best <b id="longestVal" style="color:var(--text-muted)">0</b></span>
+    </div>
+  </div>
+
+  <!-- Date navigation -->
+  <div class="card" style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div class="date-nav">
+      <button id="prevDay" title="Previous day">‹</button>
+      <input type="date" id="datePicker" />
+      <button id="nextDay" title="Next day">›</button>
+      <button id="todayBtn" class="btn btn-sm" style="width:auto;padding:0 12px;margin-left:6px">Today</button>
+    </div>
+    <div class="date-label" id="dateLabel"></div>
+  </div>
+
+  <!-- Live timer -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Live timer</h2>
+      <span class="sub">time a session in real time, then log it in one tap</span>
+    </div>
+    <div class="timer-wrap">
+      <div class="timer-subject">
+        <label class="field-label">Subject</label>
+        <select id="timerSubject"></select>
+      </div>
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <div class="timer-controls">
+        <button class="btn btn-primary" id="timerStart">▶ Start</button>
+        <button class="btn hidden" id="timerPause">⏸ Pause</button>
+        <button class="btn btn-primary hidden" id="timerResume">▶ Resume</button>
+        <button class="btn btn-primary hidden" id="timerStop">■ Stop &amp; log</button>
+        <button class="btn btn-ghost hidden" id="timerReset">✕ Discard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero: progress ring -->
+  <div class="card hero">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 150 150" width="150" height="150">
+        <defs>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#c4832a" />
+            <stop offset="100%" stop-color="#f0a63e" />
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="75" cy="75" r="62" />
+        <circle class="ring-fill" id="ringFill" cx="75" cy="75" r="62" />
+      </svg>
+      <div class="ring-center">
+        <div class="pct" id="pctText">0%</div>
+        <div class="lbl">complete</div>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <p class="headline" id="heroHeadline">No hours logged yet</p>
+      <p class="desc" id="heroDesc">Pick a subject below to start your first session.</p>
+      <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+      <div class="hero-meta">
+        <div class="m"><b><span id="hoursDone">0.0</span>h / <span id="hoursTarget">10.0</span>h</b><span>Logged today</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subjects -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Subjects</h2>
+      <span class="sub">tap a card to log a session</span>
+    </div>
+    <div class="subject-grid" id="subjectGrid"></div>
+    <button class="btn btn-primary btn-block" id="logSessionBtn" style="margin-top:16px">+ Log a session</button>
+  </div>
+
+  <!-- Session list -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Sessions this day</h2>
+      <span class="sub" id="dateLabel2"></span>
+    </div>
+    <div id="sessionList"></div>
+  </div>
+
+  <footer class="foot">Data is stored locally in this browser · <a href="data.html">view analytics &amp; export →</a></footer>
+</div>
+
+<!-- Add / edit session modal -->
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Log a session</h3>
+    <form id="modalForm">
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Date</label>
+          <input type="date" id="f-date" required />
+        </div>
+        <div class="field">
+          <label class="field-label">Hours spent</label>
+          <input type="number" id="f-hours" step="0.25" min="0.25" max="12" placeholder="e.g. 1.5" required />
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">Subject</label>
+        <select id="f-subject"></select>
+      </div>
+      <div class="field">
+        <label class="field-label">Start note — what you're about to study</label>
+        <textarea id="f-start" placeholder="e.g. Starting Organic Chemistry — reaction mechanisms, ch. 12"></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label">End note — what you actually covered</label>
+        <textarea id="f-end" placeholder="e.g. Finished SN1/SN2 mechanisms, did 20 MCQs, 16 correct"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger hidden" id="deleteBtn">Delete</button>
+        <button type="button" class="btn btn-ghost" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save session</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
